@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Müllabfuhr Kalender</title>
   <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" href="https://flaticon.com">
   <meta name="theme-color" content="#121212">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,21 +12,25 @@
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background-color: #121212; color: #ffffff; margin: 0; padding: 16px; padding-bottom: 50px; }
-    .header { text-align: center; margin-bottom: 20px; padding-top: 10px; }
+    .header { text-align: center; margin-bottom: 16px; padding-top: 8px; }
     .heute-datum { color: #aaaaaa; font-size: 15px; margin-bottom: 4px; }
     h1 { margin: 0; font-size: 26px; letter-spacing: 0.5px; }
     .status-banner {
       background: #1e293b; border: 1px solid #334155; border-radius: 14px;
-      padding: 16px; text-align: center; margin-bottom: 20px; font-size: 18px; font-weight: bold;
+      padding: 16px; text-align: center; margin-bottom: 18px; font-size: 18px; font-weight: bold;
     }
     .status-morgen { background: #422006; border-color: #eab308; color: #fef08a; }
     .status-heute { background: #450a0a; border-color: #ef4444; color: #fecaca; }
-    .filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 15px; justify-content: center; }
+    
+    .filter-label { font-size: 12px; color: #888; text-align: center; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; justify-content: center; flex-wrap: wrap; }
     .filter-btn {
-      background: #262626; color: #ddd; border: none; padding: 8px 14px;
+      background: #262626; color: #ddd; border: none; padding: 8px 13px;
       border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer;
     }
     .filter-btn.aktiv { background: #ffffff; color: #000000; }
+    .zeit-btn.aktiv { background: #22c55e; color: #052e16; }
+
     .karte {
       background: #1e1e1e; border-radius: 16px; padding: 18px; margin-bottom: 14px;
       border-left: 10px solid #666; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
@@ -39,6 +42,7 @@
     .countdown-badge { background: #333; padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: bold; }
     .badge-morgen { background: #eab308; color: #000; }
     .badge-heute { background: #ef4444; color: #fff; }
+    .badge-vorbei { background: #262626; color: #777; }
     .tonnen-liste { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .tonne-tag { padding: 6px 12px; border-radius: 8px; font-weight: bold; font-size: 15px; display: flex; align-items: center; gap: 6px; }
     .tag-R { background: #3f3f46; color: #f4f4f5; border: 1px solid #71717a; }
@@ -61,11 +65,21 @@
 
   <div id="statusBanner" class="status-banner">Lade Termine...</div>
 
+  <div class="filter-label">Tonne wählen</div>
   <div class="filter-bar">
-    <button class="filter-btn aktiv" onclick="setFilter('ALLE', this)">Alle</button>
-    <button class="filter-btn" onclick="setFilter('R', this)">Restmüll</button>
-    <button class="filter-btn" onclick="setFilter('B', this)">Bio</button>
-    <button class="filter-btn" onclick="setFilter('P', this)">Papier</button>
+    <button class="filter-btn tonnen-btn aktiv" onclick="setTonnenFilter('ALLE', this)">Alle</button>
+    <button class="filter-btn tonnen-btn" onclick="setTonnenFilter('R', this)">Restmüll</button>
+    <button class="filter-btn tonnen-btn" onclick="setTonnenFilter('B', this)">Bio</button>
+    <button class="filter-btn tonnen-btn" onclick="setTonnenFilter('P', this)">Papier</button>
+  </div>
+
+  <div class="filter-label">Zeitraum wählen</div>
+  <div class="filter-bar">
+    <button class="filter-btn zeit-btn aktiv" onclick="setZeitFilter('AKTUELL', this)">Ab heute</button>
+    <button class="filter-btn zeit-btn" onclick="setZeitFilter('DEZ26', this)">Dez 2026</button>
+    <button class="filter-btn zeit-btn" onclick="setZeitFilter('Q1', this)">Jan – Apr</button>
+    <button class="filter-btn zeit-btn" onclick="setZeitFilter('Q2', this)">Mai – Aug</button>
+    <button class="filter-btn zeit-btn" onclick="setZeitFilter('Q3', this)">Sep – Dez</button>
   </div>
 
   <div id="liste"></div>
@@ -158,7 +172,8 @@
     const namen = { R: "Restmüll", B: "Biotonne", P: "Papier" };
     const farben = { R: "#71717a", B: "#b45309", P: "#2563eb" };
     const wochentage = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-    let aktuellerFilter = "ALLE";
+    let tonnenFilter = "ALLE";
+    let zeitFilter = "AKTUELL";
     let erledigtListe = JSON.parse(localStorage.getItem("muell_erledigt") || "[]");
 
     function toggleErledigt(datum) {
@@ -171,11 +186,28 @@
       render();
     }
 
-    function setFilter(typ, btn) {
-      aktuellerFilter = typ;
-      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("aktiv"));
+    function setTonnenFilter(typ, btn) {
+      tonnenFilter = typ;
+      document.querySelectorAll(".tonnen-btn").forEach(b => b.classList.remove("aktiv"));
       btn.classList.add("aktiv");
       render();
+    }
+
+    function setZeitFilter(zeit, btn) {
+      zeitFilter = zeit;
+      document.querySelectorAll(".zeit-btn").forEach(b => b.classList.remove("aktiv"));
+      btn.classList.add("aktiv");
+      render();
+    }
+
+    function passtInZeitraum(datumStr, jetzt) {
+      const d = new Date(datumStr + "T00:00:00");
+      if (zeitFilter === "AKTUELL") return d >= jetzt;
+      if (zeitFilter === "DEZ26") return datumStr.startsWith("2026-12");
+      if (zeitFilter === "Q1") return datumStr >= "2027-01-01" && datumStr <= "2027-04-30";
+      if (zeitFilter === "Q2") return datumStr >= "2027-05-01" && datumStr <= "2027-08-31";
+      if (zeitFilter === "Q3") return datumStr >= "2027-09-01" && datumStr <= "2027-12-31";
+      return true;
     }
 
     function render() {
@@ -188,9 +220,10 @@
       const bannerEl = document.getElementById("statusBanner");
       listeEl.innerHTML = "";
 
-      const kommende = termine.filter(t => {
-        const d = new Date(t.datum + "T00:00:00");
-        return d >= jetzt && (aktuellerFilter === "ALLE" || t.tonnen.includes(aktuellerFilter));
+      const gefiltert = termine.filter(t => {
+        const zeitOk = passtInZeitraum(t.datum, jetzt);
+        const tonneOk = tonnenFilter === "ALLE" || t.tonnen.includes(tonnenFilter);
+        return zeitOk && tonneOk;
       });
 
       const naechsterAlle = termine.find(t => new Date(t.datum + "T00:00:00") >= jetzt);
@@ -209,7 +242,9 @@
         }
       }
 
-      kommende.slice(0, 15).forEach(t => {
+      const anzeigeListe = zeitFilter === "AKTUELL" ? gefiltert.slice(0, 15) : gefiltert;
+
+      anzeigeListe.forEach(t => {
         const d = new Date(t.datum + "T00:00:00");
         const diffTage = Math.round((d - jetzt) / 86400000);
         const istErledigt = erledigtListe.includes(t.datum);
@@ -218,7 +253,8 @@
 
         let badgeText = `in ${diffTage} Tagen`;
         let badgeClass = "";
-        if (diffTage === 0) { badgeText = "HEUTE"; badgeClass = "badge-heute"; }
+        if (diffTage < 0) { badgeText = "Vorbei"; badgeClass = "badge-vorbei"; }
+        else if (diffTage === 0) { badgeText = "HEUTE"; badgeClass = "badge-heute"; }
         else if (diffTage === 1) { badgeText = "MORGEN"; badgeClass = "badge-morgen"; }
 
         const hauptFarbe = farben[t.tonnen[0]];
