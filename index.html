@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Müllabfuhr Kalender</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#121212">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: #121212; color: #ffffff; margin: 0; padding: 16px; padding-bottom: 50px; }
+    .header { text-align: center; margin-bottom: 20px; padding-top: 10px; }
+    .heute-datum { color: #aaaaaa; font-size: 15px; margin-bottom: 4px; }
+    h1 { margin: 0; font-size: 26px; letter-spacing: 0.5px; }
+    .status-banner {
+      background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+      padding: 16px; text-align: center; margin-bottom: 20px; font-size: 18px; font-weight: bold;
+    }
+    .status-morgen { background: #422006; border-color: #eab308; color: #fef08a; }
+    .status-heute { background: #450a0a; border-color: #ef4444; color: #fecaca; }
+    .filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 15px; justify-content: center; }
+    .filter-btn {
+      background: #262626; color: #ddd; border: none; padding: 8px 14px;
+      border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .filter-btn.aktiv { background: #ffffff; color: #000000; }
+    .karte {
+      background: #1e1e1e; border-radius: 16px; padding: 18px; margin-bottom: 14px;
+      border-left: 10px solid #666; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      transition: all 0.2s ease;
+    }
+    .karte.erledigt { opacity: 0.55; border-left-color: #22c55e !important; background: #14261c; }
+    .karte-oben { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .datum-text { font-size: 20px; font-weight: bold; }
+    .countdown-badge { background: #333; padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: bold; }
+    .badge-morgen { background: #eab308; color: #000; }
+    .badge-heute { background: #ef4444; color: #fff; }
+    .tonnen-liste { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tonne-tag { padding: 6px 12px; border-radius: 8px; font-weight: bold; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+    .tag-R { background: #3f3f46; color: #f4f4f5; border: 1px solid #71717a; }
+    .tag-B { background: #451a03; color: #fde68a; border: 1px solid #92400e; }
+    .tag-P { background: #172554; color: #bfdbfe; border: 1px solid #2563eb; }
+    .feiertag-info { color: #facc15; font-size: 13px; margin-bottom: 12px; font-weight: 500; }
+    .check-btn {
+      width: 100%; padding: 12px; border-radius: 10px; border: none; font-size: 16px;
+      font-weight: bold; cursor: pointer; background: #2e2e2e; color: white;
+    }
+    .karte.erledigt .check-btn { background: #22c55e; color: #052e16; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="heute-datum" id="heuteDatum"></div>
+    <h1>Müllabfuhr</h1>
+  </div>
+
+  <div id="statusBanner" class="status-banner">Lade Termine...</div>
+
+  <div class="filter-bar">
+    <button class="filter-btn aktiv" onclick="setFilter('ALLE', this)">Alle</button>
+    <button class="filter-btn" onclick="setFilter('R', this)">Restmüll</button>
+    <button class="filter-btn" onclick="setFilter('B', this)">Bio</button>
+    <button class="filter-btn" onclick="setFilter('P', this)">Papier</button>
+  </div>
+
+  <div id="liste"></div>
+
+  <script>
+    const termine = [
+      { datum: "2026-12-02", tonnen: ["R"] },
+      { datum: "2026-12-09", tonnen: ["R", "B"] },
+      { datum: "2026-12-10", tonnen: ["P"] },
+      { datum: "2026-12-16", tonnen: ["R"] },
+      { datum: "2026-12-23", tonnen: ["R"] },
+      { datum: "2026-12-30", tonnen: ["R"] },
+      { datum: "2027-01-07", tonnen: ["R"] },
+      { datum: "2027-01-13", tonnen: ["R", "B"] },
+      { datum: "2027-01-14", tonnen: ["P"] },
+      { datum: "2027-01-20", tonnen: ["R"] },
+      { datum: "2027-01-27", tonnen: ["R", "B"] },
+      { datum: "2027-01-28", tonnen: ["P"] },
+      { datum: "2027-02-03", tonnen: ["R"] },
+      { datum: "2027-02-10", tonnen: ["R", "B"] },
+      { datum: "2027-02-11", tonnen: ["P"] },
+      { datum: "2027-02-17", tonnen: ["R"] },
+      { datum: "2027-02-24", tonnen: ["R", "B"] },
+      { datum: "2027-02-25", tonnen: ["P"] },
+      { datum: "2027-03-03", tonnen: ["R"] },
+      { datum: "2027-03-10", tonnen: ["R", "B"] },
+      { datum: "2027-03-11", tonnen: ["P"] },
+      { datum: "2027-03-17", tonnen: ["R"] },
+      { datum: "2027-03-23", tonnen: ["R", "B"], geaendert: true },
+      { datum: "2027-03-24", tonnen: ["P"], geaendert: true },
+      { datum: "2027-04-01", tonnen: ["R"], geaendert: true },
+      { datum: "2027-04-07", tonnen: ["R", "B"] },
+      { datum: "2027-04-08", tonnen: ["P"] },
+      { datum: "2027-04-14", tonnen: ["R"] },
+      { datum: "2027-04-21", tonnen: ["R", "B"] },
+      { datum: "2027-04-22", tonnen: ["P"] },
+      { datum: "2027-04-28", tonnen: ["R"] },
+      { datum: "2027-05-05", tonnen: ["R", "B"] },
+      { datum: "2027-05-07", tonnen: ["P"], geaendert: true },
+      { datum: "2027-05-12", tonnen: ["R"] },
+      { datum: "2027-05-20", tonnen: ["R", "B"], geaendert: true },
+      { datum: "2027-05-21", tonnen: ["P"], geaendert: true },
+      { datum: "2027-05-26", tonnen: ["R"] },
+      { datum: "2027-06-03", tonnen: ["R", "B"], geaendert: true },
+      { datum: "2027-06-04", tonnen: ["P"], geaendert: true },
+      { datum: "2027-06-09", tonnen: ["R"] },
+      { datum: "2027-06-16", tonnen: ["R", "B"] },
+      { datum: "2027-06-17", tonnen: ["P"] },
+      { datum: "2027-06-23", tonnen: ["R"] },
+      { datum: "2027-06-30", tonnen: ["R", "B"] },
+      { datum: "2027-07-01", tonnen: ["P"] },
+      { datum: "2027-07-07", tonnen: ["R"] },
+      { datum: "2027-07-14", tonnen: ["R", "B"] },
+      { datum: "2027-07-15", tonnen: ["P"] },
+      { datum: "2027-07-21", tonnen: ["R"] },
+      { datum: "2027-07-28", tonnen: ["R", "B"] },
+      { datum: "2027-07-29", tonnen: ["P"] },
+      { datum: "2027-08-04", tonnen: ["R"] },
+      { datum: "2027-08-11", tonnen: ["R", "B"] },
+      { datum: "2027-08-12", tonnen: ["P"] },
+      { datum: "2027-08-18", tonnen: ["R"] },
+      { datum: "2027-08-25", tonnen: ["R", "B"] },
+      { datum: "2027-08-26", tonnen: ["P"] },
+      { datum: "2027-09-01", tonnen: ["R"] },
+      { datum: "2027-09-08", tonnen: ["R", "B"] },
+      { datum: "2027-09-09", tonnen: ["P"] },
+      { datum: "2027-09-15", tonnen: ["R"] },
+      { datum: "2027-09-22", tonnen: ["R", "B"] },
+      { datum: "2027-09-23", tonnen: ["P"] },
+      { datum: "2027-09-29", tonnen: ["R"] },
+      { datum: "2027-10-06", tonnen: ["R", "B"] },
+      { datum: "2027-10-07", tonnen: ["P"] },
+      { datum: "2027-10-13", tonnen: ["R"] },
+      { datum: "2027-10-20", tonnen: ["R", "B"] },
+      { datum: "2027-10-21", tonnen: ["P"] },
+      { datum: "2027-10-27", tonnen: ["R"] },
+      { datum: "2027-11-04", tonnen: ["R", "B"], geaendert: true },
+      { datum: "2027-11-05", tonnen: ["P"], geaendert: true },
+      { datum: "2027-11-10", tonnen: ["R"] },
+      { datum: "2027-11-17", tonnen: ["R", "B"] },
+      { datum: "2027-11-18", tonnen: ["P"] },
+      { datum: "2027-11-24", tonnen: ["R"] },
+      { datum: "2027-12-01", tonnen: ["R", "B"] },
+      { datum: "2027-12-02", tonnen: ["P"] },
+      { datum: "2027-12-08", tonnen: ["R"] },
+      { datum: "2027-12-15", tonnen: ["R", "B"] },
+      { datum: "2027-12-16", tonnen: ["P"] },
+      { datum: "2027-12-22", tonnen: ["R"] }
+    ];
+    const namen = { R: "Restmüll", B: "Biotonne", P: "Papier" };
+    const farben = { R: "#71717a", B: "#b45309", P: "#2563eb" };
+    const wochentage = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+    let aktuellerFilter = "ALLE";
+    let erledigtListe = JSON.parse(localStorage.getItem("muell_erledigt") || "[]");
+
+    function toggleErledigt(datum) {
+      if (erledigtListe.includes(datum)) {
+        erledigtListe = erledigtListe.filter(d => d !== datum);
+      } else {
+        erledigtListe.push(datum);
+      }
+      localStorage.setItem("muell_erledigt", JSON.stringify(erledigtListe));
+      render();
+    }
+
+    function setFilter(typ, btn) {
+      aktuellerFilter = typ;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("aktiv"));
+      btn.classList.add("aktiv");
+      render();
+    }
+
+    function render() {
+      const jetzt = new Date();
+      jetzt.setHours(0,0,0,0);
+      const optionen = { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' };
+      document.getElementById("heuteDatum").innerText = "Heute: " + jetzt.toLocaleDateString("de-DE", optionen);
+
+      const listeEl = document.getElementById("liste");
+      const bannerEl = document.getElementById("statusBanner");
+      listeEl.innerHTML = "";
+
+      const kommende = termine.filter(t => {
+        const d = new Date(t.datum + "T00:00:00");
+        return d >= jetzt && (aktuellerFilter === "ALLE" || t.tonnen.includes(aktuellerFilter));
+      });
+
+      const naechsterAlle = termine.find(t => new Date(t.datum + "T00:00:00") >= jetzt);
+      if (naechsterAlle) {
+        const diffTage = Math.round((new Date(naechsterAlle.datum + "T00:00:00") - jetzt) / 86400000);
+        const tonnenText = naechsterAlle.tonnen.map(k => namen[k]).join(" & ");
+        bannerEl.className = "status-banner";
+        if (diffTage === 0) {
+          bannerEl.classList.add("status-heute");
+          bannerEl.innerHTML = `🚨 HEUTE wird abgeholt:<br>${tonnenText}`;
+        } else if (diffTage === 1) {
+          bannerEl.classList.add("status-morgen");
+          bannerEl.innerHTML = `⚠️ MORGEN Abholung (Heute rausstellen!):<br>${tonnenText}`;
+        } else {
+          bannerEl.innerHTML = `Nächste Abholung in ${diffTage} Tagen:<br>${tonnenText}`;
+        }
+      }
+
+      kommende.slice(0, 15).forEach(t => {
+        const d = new Date(t.datum + "T00:00:00");
+        const diffTage = Math.round((d - jetzt) / 86400000);
+        const istErledigt = erledigtListe.includes(t.datum);
+        const tagName = wochentage[d.getDay()];
+        const deDatum = `${tagName}, ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+
+        let badgeText = `in ${diffTage} Tagen`;
+        let badgeClass = "";
+        if (diffTage === 0) { badgeText = "HEUTE"; badgeClass = "badge-heute"; }
+        else if (diffTage === 1) { badgeText = "MORGEN"; badgeClass = "badge-morgen"; }
+
+        const hauptFarbe = farben[t.tonnen[0]];
+        const tonnenHtml = t.tonnen.map(k => `<span class="tonne-tag tag-${k}">${namen[k]}</span>`).join("");
+        const feiertagHtml = t.geaendert ? `<div class="feiertag-info">⚠️ Geänderter Leerungstag wegen Feiertag</div>` : "";
+
+        listeEl.innerHTML += `
+          <div class="karte ${istErledigt ? 'erledigt' : ''}" style="border-left-color: ${hauptFarbe}">
+            <div class="karte-oben">
+              <div class="datum-text">${deDatum}</div>
+              <div class="countdown-badge ${badgeClass}">${badgeText}</div>
+            </div>
+            <div class="tonnen-liste">${tonnenHtml}</div>
+            ${feiertagHtml}
+            <button class="check-btn" onclick="toggleErledigt('${t.datum}')">
+              ${istErledigt ? '✓ Rausgestellt (Erledigt)' : 'Als rausgestellt markieren'}
+            </button>
+          </div>`;
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
