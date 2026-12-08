@@ -1,4 +1,4 @@
-const CACHE_NAME = 'muell-app-v2';
+const CACHE_NAME = 'muell-app-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -8,7 +8,13 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys().then((keys) => {
+      return Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      );
+    }).then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (event) => {
