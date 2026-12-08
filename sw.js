@@ -1,4 +1,5 @@
-const CACHE_NAME = 'muell-app-v3';
+const CACHE_NAME = 'muell-app-v4';
+
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
