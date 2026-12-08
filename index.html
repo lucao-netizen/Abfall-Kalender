@@ -12,24 +12,25 @@
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background-color: #121212; color: #ffffff; margin: 0; padding: 16px; padding-bottom: 50px; }
-    .header { text-align: center; margin-bottom: 16px; padding-top: 8px; }
+    .header { text-align: center; margin-bottom: 14px; padding-top: 6px; }
     .heute-datum { color: #aaaaaa; font-size: 15px; margin-bottom: 4px; }
     h1 { margin: 0; font-size: 26px; letter-spacing: 0.5px; }
     .status-banner {
       background: #1e293b; border: 1px solid #334155; border-radius: 14px;
-      padding: 16px; text-align: center; margin-bottom: 18px; font-size: 18px; font-weight: bold;
+      padding: 15px; text-align: center; margin-bottom: 16px; font-size: 18px; font-weight: bold;
     }
     .status-morgen { background: #422006; border-color: #eab308; color: #fef08a; }
     .status-heute { background: #450a0a; border-color: #ef4444; color: #fecaca; }
     
     .filter-label { font-size: 12px; color: #888; text-align: center; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; justify-content: center; flex-wrap: wrap; }
+    .filter-bar { display: flex; gap: 6px; padding-bottom: 8px; margin-bottom: 10px; justify-content: center; flex-wrap: wrap; }
+    .monat-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 14px; -webkit-overflow-scrolling: touch; }
     .filter-btn {
       background: #262626; color: #ddd; border: none; padding: 8px 13px;
-      border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+      border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
     }
     .filter-btn.aktiv { background: #ffffff; color: #000000; }
-    .zeit-btn.aktiv { background: #22c55e; color: #052e16; }
+    .monat-btn.aktiv { background: #22c55e; color: #052e16; }
 
     .karte {
       background: #1e1e1e; border-radius: 16px; padding: 18px; margin-bottom: 14px;
@@ -73,13 +74,22 @@
     <button class="filter-btn tonnen-btn" onclick="setTonnenFilter('P', this)">Papier</button>
   </div>
 
-  <div class="filter-label">Zeitraum wählen</div>
-  <div class="filter-bar">
-    <button class="filter-btn zeit-btn aktiv" onclick="setZeitFilter('AKTUELL', this)">Ab heute</button>
-    <button class="filter-btn zeit-btn" onclick="setZeitFilter('DEZ26', this)">Dez 2026</button>
-    <button class="filter-btn zeit-btn" onclick="setZeitFilter('Q1', this)">Jan – Apr</button>
-    <button class="filter-btn zeit-btn" onclick="setZeitFilter('Q2', this)">Mai – Aug</button>
-    <button class="filter-btn zeit-btn" onclick="setZeitFilter('Q3', this)">Sep – Dez</button>
+  <div class="filter-label">Monat wählen</div>
+  <div class="monat-bar">
+    <button class="filter-btn monat-btn aktiv" onclick="setMonatFilter('AKTUELL', this)">Ab heute</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2026-12', this)">Dez 26</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2027-01', this)">Jan 27</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2027-02', this)">Feb 27</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2027-03', this)">Mär 27</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2027-04', this)">Apr 27</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2027-05', this)">Mai 27</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2027-06', this)">Jun 27</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2027-07', this)">Jul 27</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2027-08', this)">Aug 27</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2027-09', this)">Sep 27</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2027-10', this)">Okt 27</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2027-11', this)">Nov 27</button>
+    <button class="filter-btn monat-btn" onclick="setMonatFilter('2027-12', this)">Dez 27</button>
   </div>
 
   <div id="liste"></div>
@@ -173,7 +183,7 @@
     const farben = { R: "#71717a", B: "#b45309", P: "#2563eb" };
     const wochentage = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
     let tonnenFilter = "ALLE";
-    let zeitFilter = "AKTUELL";
+    let monatFilter = "AKTUELL";
     let erledigtListe = JSON.parse(localStorage.getItem("muell_erledigt") || "[]");
 
     function toggleErledigt(datum) {
@@ -193,21 +203,11 @@
       render();
     }
 
-    function setZeitFilter(zeit, btn) {
-      zeitFilter = zeit;
-      document.querySelectorAll(".zeit-btn").forEach(b => b.classList.remove("aktiv"));
+    function setMonatFilter(monat, btn) {
+      monatFilter = monat;
+      document.querySelectorAll(".monat-btn").forEach(b => b.classList.remove("aktiv"));
       btn.classList.add("aktiv");
       render();
-    }
-
-    function passtInZeitraum(datumStr, jetzt) {
-      const d = new Date(datumStr + "T00:00:00");
-      if (zeitFilter === "AKTUELL") return d >= jetzt;
-      if (zeitFilter === "DEZ26") return datumStr.startsWith("2026-12");
-      if (zeitFilter === "Q1") return datumStr >= "2027-01-01" && datumStr <= "2027-04-30";
-      if (zeitFilter === "Q2") return datumStr >= "2027-05-01" && datumStr <= "2027-08-31";
-      if (zeitFilter === "Q3") return datumStr >= "2027-09-01" && datumStr <= "2027-12-31";
-      return true;
     }
 
     function render() {
@@ -221,8 +221,9 @@
       listeEl.innerHTML = "";
 
       const gefiltert = termine.filter(t => {
-        const zeitOk = passtInZeitraum(t.datum, jetzt);
-        const tonneOk = tonnenFilter === "ALLE" || t.tonnen.includes(tonnenFilter);
+        const d = new Date(t.datum + "T00:00:00");
+        const zeitOk = (monatFilter === "AKTUELL") ? (d >= jetzt) : t.datum.startsWith(monatFilter);
+        const tonneOk = (tonnenFilter === "ALLE") || t.tonnen.includes(tonnenFilter);
         return zeitOk && tonneOk;
       });
 
@@ -242,7 +243,7 @@
         }
       }
 
-      const anzeigeListe = zeitFilter === "AKTUELL" ? gefiltert.slice(0, 15) : gefiltert;
+      const anzeigeListe = (monatFilter === "AKTUELL") ? gefiltert.slice(0, 15) : gefiltert;
 
       anzeigeListe.forEach(t => {
         const d = new Date(t.datum + "T00:00:00");
@@ -257,8 +258,10 @@
         else if (diffTage === 0) { badgeText = "HEUTE"; badgeClass = "badge-heute"; }
         else if (diffTage === 1) { badgeText = "MORGEN"; badgeClass = "badge-morgen"; }
 
-        const hauptFarbe = farben[t.tonnen[0]];
-        const tonnenHtml = t.tonnen.map(k => `<span class="tonne-tag tag-${k}">${namen[k]}</span>`).join("");
+        // Zeigt nur die gewählte Tonne auf der Karte an, wenn ein Filter aktiv ist
+        const sichtbareTonnen = (tonnenFilter === "ALLE") ? t.tonnen : [tonnenFilter];
+        const hauptFarbe = farben[sichtbareTonnen[0]];
+        const tonnenHtml = sichtbareTonnen.map(k => `<span class="tonne-tag tag-${k}">${namen[k]}</span>`).join("");
         const feiertagHtml = t.geaendert ? `<div class="feiertag-info">⚠️ Geänderter Leerungstag wegen Feiertag</div>` : "";
 
         listeEl.innerHTML += `
